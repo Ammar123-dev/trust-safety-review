@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from database import get_db
 from models import Campaign, AIAnalysis
+from deterministic import run_all_checks
 
 router = APIRouter()
 
@@ -17,6 +18,7 @@ def list_campaigns(db: Session = Depends(get_db)):
             .order_by(AIAnalysis.created_at.desc())
             .first()
         )
+        det = run_all_checks(c)
         result.append({
             "id": c.id,
             "title": c.title,
@@ -30,6 +32,8 @@ def list_campaigns(db: Session = Depends(get_db)):
             "risk_score": latest.risk_score if latest else None,
             "recommended_action": latest.recommended_action if latest else None,
             "mocked": latest.mocked if latest else None,
+            "det_flags_triggered": det["triggered_count"],
+            "det_flags_severity": det["top_severity"],
         })
     return result
 
@@ -45,6 +49,7 @@ def get_campaign(campaign_id: str, db: Session = Depends(get_db)):
         .order_by(AIAnalysis.created_at.desc())
         .first()
     )
+    det_flags = run_all_checks(c)
     return {
         "id": c.id,
         "title": c.title,
@@ -59,6 +64,7 @@ def get_campaign(campaign_id: str, db: Session = Depends(get_db)):
         "media_urls": c.media_urls,
         "organizer_history": c.organizer_history,
         "payout_info": c.payout_info,
+        "deterministic_flags": det_flags,   # rules-based, always computed from raw data
         "analysis": _serialize_analysis(latest),
     }
 
