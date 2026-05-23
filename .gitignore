@@ -9,6 +9,8 @@ build/
 .env
 *.db
 *.sqlite
+*.log
+*.err
 
 # Frontend
 frontend/node_modules/
