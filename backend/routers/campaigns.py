@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from database import get_db
 from models import Campaign, AIAnalysis
 from deterministic import run_all_checks
+from ai.orchestrator import orchestrate
 
 router = APIRouter()
 
@@ -67,6 +68,20 @@ def get_campaign(campaign_id: str, db: Session = Depends(get_db)):
         "deterministic_flags": det_flags,   # rules-based, always computed from raw data
         "analysis": _serialize_analysis(latest),
     }
+
+
+@router.post("/{campaign_id}/analyze")
+def analyze_campaign(campaign_id: str, db: Session = Depends(get_db)):
+    """
+    Run the full AI orchestration pipeline for a campaign and store the result.
+    Deterministic rules fire first; AI agents run after; coordinator merges into
+    one recommendation. Always mocked unless OPENAI_API_KEY is set.
+    """
+    campaign = db.query(Campaign).filter(Campaign.id == campaign_id).first()
+    if not campaign:
+        raise HTTPException(status_code=404, detail="Campaign not found")
+    analysis = orchestrate(campaign, db)
+    return _serialize_analysis(analysis)
 
 
 def _serialize_analysis(a: AIAnalysis | None) -> dict | None:
