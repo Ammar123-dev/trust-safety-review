@@ -1,0 +1,81 @@
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+from database import get_db
+from models import Campaign, AIAnalysis
+
+router = APIRouter()
+
+
+@router.get("")
+def list_campaigns(db: Session = Depends(get_db)):
+    campaigns = db.query(Campaign).order_by(Campaign.submitted_at.desc()).all()
+    result = []
+    for c in campaigns:
+        latest = (
+            db.query(AIAnalysis)
+            .filter(AIAnalysis.campaign_id == c.id)
+            .order_by(AIAnalysis.created_at.desc())
+            .first()
+        )
+        result.append({
+            "id": c.id,
+            "title": c.title,
+            "organizer": c.organizer,
+            "category": c.category,
+            "goal_amount": c.goal_amount,
+            "raised_amount": c.raised_amount,
+            "country": c.country,
+            "status": c.status,
+            "submitted_at": c.submitted_at.isoformat(),
+            "risk_score": latest.risk_score if latest else None,
+            "recommended_action": latest.recommended_action if latest else None,
+            "mocked": latest.mocked if latest else None,
+        })
+    return result
+
+
+@router.get("/{campaign_id}")
+def get_campaign(campaign_id: str, db: Session = Depends(get_db)):
+    c = db.query(Campaign).filter(Campaign.id == campaign_id).first()
+    if not c:
+        raise HTTPException(status_code=404, detail="Campaign not found")
+    latest = (
+        db.query(AIAnalysis)
+        .filter(AIAnalysis.campaign_id == c.id)
+        .order_by(AIAnalysis.created_at.desc())
+        .first()
+    )
+    return {
+        "id": c.id,
+        "title": c.title,
+        "organizer": c.organizer,
+        "category": c.category,
+        "goal_amount": c.goal_amount,
+        "raised_amount": c.raised_amount,
+        "description": c.description,
+        "country": c.country,
+        "status": c.status,
+        "submitted_at": c.submitted_at.isoformat(),
+        "media_urls": c.media_urls,
+        "organizer_history": c.organizer_history,
+        "payout_info": c.payout_info,
+        "analysis": _serialize_analysis(latest),
+    }
+
+
+def _serialize_analysis(a: AIAnalysis | None) -> dict | None:
+    if not a:
+        return None
+    return {
+        "id": a.id,
+        "risk_score": a.risk_score,
+        "risk_factors": a.risk_factors,
+        "recommended_action": a.recommended_action,
+        "confidence": a.confidence,
+        "summary": a.summary,
+        "policy_flags": a.policy_flags,
+        "duplicate_signals": a.duplicate_signals,
+        "fraud_signals": a.fraud_signals,
+        "mocked": a.mocked,
+        "created_at": a.created_at.isoformat(),
+    }
