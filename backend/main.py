@@ -25,12 +25,13 @@ app = FastAPI(
 )
 
 # ── Routers ────────────────────────────────────────────────────────────────────
-from routers import campaigns, reviews, audit, eval  # noqa: E402 — imported after app init
+from routers import campaigns, reviews, audit, eval, debug  # noqa: E402
 
 app.include_router(campaigns.router, prefix="/api/campaigns", tags=["campaigns"])
 app.include_router(reviews.router, prefix="/api/reviews", tags=["reviews"])
 app.include_router(audit.router, prefix="/api/audit", tags=["audit"])
 app.include_router(eval.router, prefix="/api/eval", tags=["evaluation"])
+app.include_router(debug.router, prefix="/api/debug", tags=["debug"])
 
 
 # ── Health ─────────────────────────────────────────────────────────────────────
