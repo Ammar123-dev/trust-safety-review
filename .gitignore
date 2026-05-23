@@ -15,7 +15,7 @@ build/
 # Frontend
 frontend/node_modules/
 frontend/.next/
-frontend/out/
+# frontend/out/ is committed so the evaluator runs one command with no Node.js required.
 
 # Python virtual envs
 venv/
